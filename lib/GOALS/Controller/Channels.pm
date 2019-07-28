@@ -249,15 +249,20 @@ sub update : Chained('base_channel') : PathPart('update') : Args(0) {
 
 		my $params = $c->req->params;
 		my $channel = $c->stash->{channel};
-
-		$channel->update({
+		my $channel_params = {
 			source_label => $params->{source_label},
-			source       => $params->{source},
 			match_title  => $params->{match_title},
 			commentator  => $params->{commentator},
 			profile_id   => $params->{profile_id},
-		});
+		};
 
+		# By default, UI does not enable editing of Livewire channel.
+		# Only update Livewire channel if provided as a parameter.
+		if($params->{source}) {
+			$channel_params->{source} = $params->{source},
+		};
+
+		$channel->update($channel_params);
 		$c->forward('write_channel_ini', [$channel]);
         	$c->forward('write_channel_config');
 
