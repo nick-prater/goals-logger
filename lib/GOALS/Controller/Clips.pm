@@ -176,7 +176,78 @@ sub purge : Path('purge') : Args(1) {
 }
 
 
-sub purge_deleted : Local {
+sub purge_expired : Local {
+
+	my $self = shift;
+	my $c = shift;
+
+	# This removes clip rows from the database and deletes the
+	# corresponding audio file a number of days
+	# after they were marked as deleted, as defined in the
+	# `keep_deleted_clips_days` configuration parameter.
+
+	# Pull grace period from configuration file, but fall back to a default
+	my $keep_days = $c->config->{keep_deleted_clips_days};
+	unless (defined $keep_days) {
+		$keep_days = 30;
+	}
+
+	my $clip_dir = $c->config->{clips_path};
+	unless( $clip_dir && -d $clip_dir ) {
+		$c->error("ERROR: either clips_path is undefined in configuration file, or it is not a valid directory path");
+		die;
+	}
+
+	my $delete_dt = DateTime->now->subtract( days => $keep_days );
+	my $rs = $c->model('DB::Clip');
+	my $where = {
+		status => 'deleted',
+		deleted_timestamp => { '<' => $delete_dt->strftime("%Y-%m-%d %H:%M:%S") },
+	};
+	my $attributes = {};
+
+	$c->log->debug(
+		"purging clips marked deleted before ".
+		$delete_dt->strftime("%Y-%m-%dT%H:%M:%SZ")
+	);
+
+	my $clips = $rs->search(
+		$where,
+		$attributes
+	);
+
+	# Delete clip files where they exist
+	while(my $clip = $clips->next) {
+
+		my $file_path = sprintf(
+			'%s/%u.wav',
+			$clip_dir,
+			$clip->clip_id,
+		);
+
+		if(-e $file_path) {
+			$c->log->debug("deleting clip file $file_path");
+			unlink $file_path or do {
+				$c->error("failed to delete $file_path: $!");
+			};
+		}
+		else {
+			$c->log->debug("no audio file to delete for clip " . $clip->clip_id);
+		}
+	}
+
+	# Delete database rows
+	$clips->delete;
+
+	# Return an OK
+	$c->response->content_type('text/plain');
+	$c->response->body("OK");
+}
+
+
+
+
+sub purge_deleted_and_orphaned : Local {
 
 	# This shouldn't normally be required, but is useful for cleaning up
 	# old systems which never actually deleted clips from the database
