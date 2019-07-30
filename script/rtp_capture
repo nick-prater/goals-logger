@@ -162,6 +162,8 @@ sub livewire_channel_to_ip {
 	my $high_byte = int($livewire_channel / 256);
 	my $low_byte = $livewire_channel % 256;
 
+	print "Livewire channel $livewire_channel maps to IP 239.192.$high_byte.$low_byte\n";
+
 	return "239.192.$high_byte.$low_byte";
 }
 
