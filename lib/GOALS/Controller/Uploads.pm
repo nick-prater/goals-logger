@@ -251,7 +251,6 @@ sub post_clip :Local {
 
 	my $self = shift;
 	my $c = shift;
-	my $params = $c->request->body_params;
 
 	# We need parameters:
 	#  media_code
