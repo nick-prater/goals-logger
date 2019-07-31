@@ -138,6 +138,9 @@ sub assign : Local : Args(2) {
 		my $safe_title = $clip->title;
 		$safe_title =~ s/[?"<>:|\/\*\\]//g;
 
+		# Zetta rejects files without any title
+		$safe_title eq '' and $safe_title = 'untitled';
+
 		my $dest_path = sprintf(
 			'%s/%s-%s.wav',
 			$c->config->{playout_audio_path},
@@ -152,7 +155,6 @@ sub assign : Local : Args(2) {
 			die;
 		};
 	}
-
 
 	$c->forward('refresh_buttons_config');
 	$c->detach('buttons_json');
