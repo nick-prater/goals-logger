@@ -99,19 +99,60 @@ sub assign : Local : Args(2) {
 
 	$c->log->debug("assigning clip $clip_id to button $button_id");
 
-	my $rs = $c->model('DB::Button')->find(
+	# Find clip
+	my $clip = $c->model('DB::Clip')->find(
+		{ clip_id => $clip_id }
+	) or do {
+		$c->error("unable to find clip_id $clip_id in database");
+		die;
+	};
+
+	# Find button
+	my $button = $c->model('DB::Button')->find(
 		{ button_id => $button_id }
 	) or do {
 		$c->error("unable to find button_id $button_id in database");
 		die;
 	};
 
-	$rs->update({
+	# Assign clip to button in database
+	$button->update({
 		clip_id => $clip_id
 	}) or do {
 		$c->error("error assigning clip to button");
 		die;
 	};
+
+	# Send to playout system
+	if($button->playout_id) {
+
+		my $source_path = sprintf(
+			"%s/%s/%u.wav",
+			$c->config->{clips_path},
+			$c->session->{profile_code},
+			$clip_id
+		);
+
+		# Title will be used as part of playout system filename
+		# so strip any unsafe characters.
+		my $safe_title = $clip->title;
+		$safe_title =~ s/[?"<>:|\/\*\\]//g;
+
+		my $dest_path = sprintf(
+			'%s/%s-%s.wav',
+			$c->config->{playout_audio_path},
+			$button->playout_id,
+			$safe_title
+		);
+
+		$c->log->debug("copying $source_path -> $dest_path");
+
+		copy($source_path, $dest_path) or do {
+			$c->error("error copying clip to playout system $!");
+			die;
+		};
+	}
+
 
 	$c->forward('refresh_buttons_config');
 	$c->detach('buttons_json');

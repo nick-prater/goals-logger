@@ -59,6 +59,12 @@ __PACKAGE__->table("buttons");
   is_foreign_key: 1
   is_nullable: 0
 
+=head2 playout_id
+
+  data_type: 'varchar'
+  is_nullable: 1
+  size: 30
+
 =cut
 
 __PACKAGE__->add_columns(
@@ -83,6 +89,8 @@ __PACKAGE__->add_columns(
     is_foreign_key => 1,
     is_nullable => 0,
   },
+  "playout_id",
+  { data_type => "varchar", is_nullable => 1, size => 30 },
 );
 
 =head1 PRIMARY KEY
@@ -135,8 +143,8 @@ __PACKAGE__->belongs_to(
 );
 
 
-# Created by DBIx::Class::Schema::Loader v0.07045 @ 2017-06-30 11:18:42
-# DO NOT MODIFY THIS OR ANYTHING ABOVE! md5sum:MOxhH9gzst7Y6vcEdDgDIw
+# Created by DBIx::Class::Schema::Loader v0.07045 @ 2019-07-31 19:28:50
+# DO NOT MODIFY THIS OR ANYTHING ABOVE! md5sum:OKa/WAUV3MD8PsKVt7WVYw
 
 
 # You can replace this text with custom code or comments, and it will be preserved on regeneration
