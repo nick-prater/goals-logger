@@ -85,6 +85,23 @@ sub clear_button : Local : Args(1) {
 		clip_id => undef
 	});
 
+	# Replace playout button with 'empty' clip
+	my $source_path = $c->config->{empty_button_path};
+
+	my $dest_path = sprintf(
+		'%s/%s-%s.wav',
+		$c->config->{playout_audio_path},
+		$rs->playout_id,
+		$rs->playout_id,
+	);
+
+	$c->log->debug("copying $source_path -> $dest_path");
+
+	copy($source_path, $dest_path) or do {
+		$c->error("error copying clip to playout system $!");
+		die;
+	};
+
 	$c->forward('refresh_buttons_config');
 	$c->detach('buttons_json');
 }
