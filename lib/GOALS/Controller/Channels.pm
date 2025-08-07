@@ -278,7 +278,6 @@ sub update : Chained('base_channel') : PathPart('update') : Args(0) {
 
 sub add :Chained('base') :PathPart('add') :Args(0) {
 
-
 	my $self = shift;
 	my $c = shift;
 
@@ -289,7 +288,7 @@ sub add :Chained('base') :PathPart('add') :Args(0) {
 		my $params = $c->req->params;
 		my $channel = $c->stash->{rs};
 
-		$channel->create({
+		my $new_channel = $channel->create({
 			source_label => $params->{source_label},
 			source       => $params->{source},
 			match_title  => $params->{match_title},
@@ -300,7 +299,7 @@ sub add :Chained('base') :PathPart('add') :Args(0) {
 			die;
 		};
 
-		$c->forward('write_channel_ini', [$channel]);
+		$c->forward('write_channel_ini', [$new_channel]);
 
 		# Update ini file used by studio player
 		$c->forward('/button_box/refresh_sources_ini');
@@ -333,9 +332,11 @@ sub delete : Chained('base_channel') : PathPart('delete') : Args(0) {
 
 	# remove configuration file
 	my $config_path = $c->config->{recorder_config_path} . "/" . $channel->channel_id . ".conf";
-	-e $config_path and unlink($config_path) or do {
-		$c->error("Failed to delete channel configuration $config_path $!");
-	};
+	if (-e $config_path) {
+		unlink($config_path) or do {
+			$c->error("Failed to delete channel configuration $config_path $!");
+		};
+	}
 
 	# Update ini file used by studio player
 	$c->forward('/button_box/refresh_sources_ini');
@@ -485,7 +486,7 @@ Nick Prater
 
 This file is part of GOALS-logger, a broadcast audio logging system.
 
-Copyright (C) 2012 NP Broadcast Limited.
+Copyright (C) 2012-2025 NP Broadcast Limited.
 
 GOALS-logger is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published
